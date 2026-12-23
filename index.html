@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Cuenta de POSTYKEY</title>
+<style>
+  :root { --sec:#1e2326; --fondo:#f2ede3; --sup:#faf7f0; --borde:#e0d8c9; --linea:#e9e3d7; --texto:#1e2326; --texto2:#5c6366;
+          --acento:#00c2b5; --acento-texto:#00756d; --acento-fondo:#d3f0ec; --alta:#a23b2c; --curva:cubic-bezier(.2,.8,.2,1); }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:var(--fondo); color:var(--texto); font:15px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+         display:flex; align-items:center; justify-content:center; padding:24px; }
+  main { width:100%; max-width:400px; background:var(--sup); border:1px solid var(--borde); border-radius:16px; padding:26px 24px;
+         box-shadow:0 12px 30px rgba(30,35,38,.10); animation:sube .36s var(--curva) both; }
+  @keyframes sube { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+  @media (prefers-reduced-motion: reduce) { main { animation:none; } }
+  .marca { display:flex; align-items:center; gap:8px; font-weight:800; letter-spacing:.06em; font-size:14px; margin-bottom:18px; }
+  .marca i { width:16px; height:16px; border-radius:3px; background:#eedfb8; box-shadow:4px 4px 0 -1px var(--acento); display:inline-block; }
+  h1 { font-size:22px; line-height:1.2; margin:0 0 4px; letter-spacing:-.01em; }
+  p { margin:0 0 14px; color:var(--texto2); }
+  label { display:block; font-size:12.5px; font-weight:600; margin:12px 0 5px; }
+  input { width:100%; height:40px; border:1px solid var(--borde); border-radius:9px; background:#fff; padding:0 12px; font:inherit; color:var(--texto); }
+  input:focus { outline:2px solid var(--acento); outline-offset:1px; border-color:transparent; }
+  .fila { display:flex; gap:8px; margin-top:18px; }
+  button { height:40px; border-radius:9px; border:1px solid var(--borde); background:var(--sup); color:var(--texto); font:inherit; font-weight:600; padding:0 16px; cursor:pointer;
+           transition:background .12s var(--curva), transform .12s var(--curva); }
+  button:active { transform:scale(.98); }
+  button.principal { background:var(--sec); border-color:var(--sec); color:#e9ecec; flex:1; }
+  button:disabled { opacity:.55; cursor:default; }
+  .error { color:var(--alta); font-size:13px; margin:10px 0 0; min-height:1em; }
+  .ok { background:var(--acento-fondo); color:var(--acento-texto); border-radius:10px; padding:10px 12px; font-size:13.5px; }
+  ul { list-style:none; padding:0; margin:10px 0 0; border-top:1px solid var(--linea); }
+  li { padding:9px 0; border-bottom:1px solid var(--linea); font-size:13.5px; display:flex; gap:10px; }
+  li b { display:block; font-size:13.5px; }
+  li span { color:var(--texto2); font-size:12.5px; }
+  li::before { content:""; flex:none; width:7px; height:7px; margin-top:7px; border-radius:50%; background:var(--acento); }
+  .pie { margin-top:16px; font-size:12px; color:var(--texto2); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="marca"><i></i>POSTYKEY</div>
+
+  <!-- Entrar (antes de autorizar a Claude) -->
+  <section id="entrar" hidden>
+    <h1>Entra a tu cuenta</h1>
+    <p id="entrar-motivo">Para conectar POSTYKEY con Claude, entra con la cuenta que usas en la app.</p>
+    <form id="form-entrar">
+      <label for="correo">Correo</label>
+      <input id="correo" type="email" autocomplete="username" required>
+      <label for="clave">Contraseña</label>
+      <input id="clave" type="password" autocomplete="current-password" required>
+      <div class="fila"><button class="principal" type="submit">Entrar</button></div>
+      <p class="error" id="error-entrar" role="alert"></p>
+    </form>
+  </section>
+
+  <!-- Permitir a Claude -->
+  <section id="permiso" hidden>
+    <h1 id="permiso-titulo">¿Dejas que Claude use POSTYKEY?</h1>
+    <p id="permiso-cuenta"></p>
+    <ul>
+      <li><div><b>Ver tus tareas</b><span>El día, la semana, buscar y la bandeja de ideas.</span></div></li>
+      <li><div><b>Crear y cambiar tareas</b><span>Siempre te muestra los cambios y espera tu sí antes de hacerlos.</span></div></li>
+      <li><div><b>Borrar tareas</b><span>Solo si lo prendes en POSTYKEY › Configuración › Claude.</span></div></li>
+    </ul>
+    <div class="fila">
+      <button type="button" id="no">No permitir</button>
+      <button type="button" class="principal" id="si">Permitir</button>
+    </div>
+    <p class="error" id="error-permiso" role="alert"></p>
+    <p class="pie">Puedes apagar el conector cuando quieras en POSTYKEY › Configuración › Claude.</p>
+  </section>
+
+  <!-- Cambiar la contraseña (enlace del correo) -->
+  <section id="cambiar" hidden>
+    <h1>Cambia tu contraseña</h1>
+    <p>Mínimo 10 caracteres. Al guardarla se cierra la sesión en todos tus equipos.</p>
+    <form id="form-cambiar">
+      <label for="nueva">Contraseña nueva</label>
+      <input id="nueva" type="password" autocomplete="new-password" minlength="10" required>
+      <label for="repite">Repítela</label>
+      <input id="repite" type="password" autocomplete="new-password" minlength="10" required>
+      <div class="fila"><button class="principal" type="submit">Guardar la contraseña</button></div>
+      <p class="error" id="error-cambiar" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="listo" hidden>
+    <h1 id="listo-titulo">Listo</h1>
+    <p class="ok" id="listo-texto"></p>
+  </section>
+
+  <section id="nada">
+    <h1>Cuenta de POSTYKEY</h1>
+    <p id="nada-texto">Esta página se abre sola cuando conectas Claude o cambias tu contraseña desde el correo.</p>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const ver = (id) => {
+    for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== id;
+  };
+  const cfg = window.POSTYKEY_NUBE || {};
+  if (!cfg.url || cfg.url.includes("TU-PROYECTO")) {
+    $("nada-texto").textContent = "Falta poner la dirección de tu proyecto de Supabase en config.js.";
+    return;
+  }
+  // La sesión de esta página vive solo mientras la pestaña esté abierta.
+  const sb = supabase.createClient(cfg.url, cfg.clave, {
+    auth: { storage: window.sessionStorage, persistSession: true, detectSessionInUrl: true, flowType: "implicit" },
+  });
+
+  const params = new URLSearchParams(location.search);
+  const autorizacion = params.get("authorization_id");
+  const esCambio = /type=recovery/.test(location.hash) || params.get("type") === "recovery";
+
+  const MENSAJE_GENERICO = "El correo o la contraseña no coinciden. Revísalos e inténtalo otra vez.";
+
+  async function pedirPermiso() {
+    const { data, error } = await sb.auth.oauth.getAuthorizationDetails(autorizacion);
+    if (error) {
+      ver("nada");
+      $("nada-texto").textContent = "Este enlace ya venció. Vuelve a Claude y conecta POSTYKEY otra vez.";
+      return;
+    }
+    // Si ya diste permiso antes, Supabase manda de una vez la dirección de vuelta.
+    if (!data.authorization_id && data.redirect_url) {
+      location.replace(data.redirect_url);
+      return;
+    }
+    const nombre = (data.client && data.client.name) || "Claude";
+    $("permiso-titulo").textContent = `¿Dejas que ${nombre} use POSTYKEY?`;
+    const { data: u } = await sb.auth.getUser();
+    $("permiso-cuenta").textContent = `Con la cuenta ${u.user ? u.user.email : ""}.`;
+    ver("permiso");
+  }
+
+  async function decidir(permitir) {
+    $("si").disabled = $("no").disabled = true;
+    const r = permitir
+      ? await sb.auth.oauth.approveAuthorization(autorizacion)
+      : await sb.auth.oauth.denyAuthorization(autorizacion);
+    if (r.error) {
+      $("error-permiso").textContent = "No se pudo guardar tu respuesta. Vuelve a Claude e inténtalo otra vez.";
+      $("si").disabled = $("no").disabled = false;
+      return;
+    }
+    location.replace(r.data.redirect_url);
+  }
+
+  $("si").addEventListener("click", () => decidir(true));
+  $("no").addEventListener("click", () => decidir(false));
+
+  $("form-entrar").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("error-entrar").textContent = "";
+    const boton = e.submitter; boton.disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email: $("correo").value.trim(), password: $("clave").value });
+    boton.disabled = false;
+    $("clave").value = "";
+    if (error) {
+      $("error-entrar").textContent = error.status === 429
+        ? "Hiciste muchos intentos. Espera unos minutos e inténtalo otra vez."
+        : MENSAJE_GENERICO;
+      return;
+    }
+    await pedirPermiso();
+  });
+
+  $("form-cambiar").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nueva = $("nueva").value, repite = $("repite").value;
+    const { data: u } = await sb.auth.getUser();
+    const correo = (u.user && u.user.email) || "";
+    if (nueva.length < 10) return ($("error-cambiar").textContent = "Usa mínimo 10 caracteres.");
+    if (nueva !== repite) return ($("error-cambiar").textContent = "Las dos contraseñas no son iguales.");
+    if (correo && nueva.toLowerCase() === correo.toLowerCase()) return ($("error-cambiar").textContent = "No puede ser igual a tu correo.");
+    const boton = e.submitter; boton.disabled = true;
+    const { error } = await sb.auth.updateUser({ password: nueva });
+    if (error) {
+      boton.disabled = false;
+      $("error-cambiar").textContent = "No se pudo cambiar. Pide un enlace nuevo desde POSTYKEY: este sirve una sola vez y vence en 1 hora.";
+      return;
+    }
+    await sb.auth.signOut({ scope: "global" });
+    $("listo-titulo").textContent = "Contraseña cambiada";
+    $("listo-texto").textContent = "Cerramos la sesión en todos tus equipos. Vuelve a POSTYKEY y entra con tu contraseña nueva.";
+    ver("listo");
+  });
+
+  (async () => {
+    if (esCambio) {
+      // supabase-js lee el enlace del correo y abre una sesión corta solo para cambiar la contraseña.
+      const { data } = await sb.auth.getSession();
+      if (data.session) return ver("cambiar");
+      sb.auth.onAuthStateChange((evento, sesion) => {
+        if (evento === "PASSWORD_RECOVERY" || sesion) ver("cambiar");
+      });
+      setTimeout(async () => {
+        const { data: d2 } = await sb.auth.getSession();
+        if (!d2.session) {
+          ver("nada");
+          $("nada-texto").textContent = "Este enlace ya se usó o venció. Pide uno nuevo desde POSTYKEY con «¿La olvidaste?».";
+        }
+      }, 2500);
+      return;
+    }
+    if (autorizacion) {
+      const { data } = await sb.auth.getSession();
+      if (data.session) return pedirPermiso();
+      return ver("entrar");
+    }
+  })();
+})();
+</script>
+</body>
+</html>
